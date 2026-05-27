@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据工坊 — 电力交易数据平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+  /* ========== 数据工坊全局样式 ========== */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif; background: #f0f2f5; color: #1e2333; font-size: 13px; }
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+
+  /* ========== 页面头部 ========== */
+  .dw-page-header {
+    background: linear-gradient(135deg, #1a2744 0%, #2d3a5c 100%);
+    color: white;
+    padding: 20px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .dw-page-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .dw-page-subtitle {
+    font-size: 12px;
+    color: rgba(255,255,255,0.6);
+    margin-top: 2px;
+  }
+  .dw-page-badge {
+    background: rgba(255,255,255,0.12);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.85);
+  }
+
+  /* ========== 数据工坊内嵌样式 ========== */
+  .dw-body { padding: 20px 24px 40px; max-width: 1400px; margin: 0 auto; }
+  .dw-kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+  .dw-kpi-card { background: white; border-radius: 12px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid #eaecf2; }
+  .dw-kpi-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .dw-kpi-label { font-size: 11px; color: #8f95a8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+  .dw-kpi-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .dw-kpi-value { font-size: 26px; font-weight: 800; color: #1e2333; line-height: 1; margin-bottom: 6px; letter-spacing: -1px; }
+  .dw-kpi-value small { font-size: 13px; font-weight: 500; color: #8f95a8; letter-spacing: 0; }
+  .dw-kpi-trend { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+  .dw-kpi-trend.up { background: #fef2f2; color: #ef4444; }
+  .dw-kpi-trend.down { background: #f0fdf4; color: #10b981; }
+  .dw-kpi-meta { font-size: 11px; color: #b0b6c8; }
+  .dw-chart-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .dw-chart-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .dw-card { background: white; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid #eaecf0; overflow: hidden; }
+  .dw-card-header { padding: 14px 18px 12px; border-bottom: 1px solid #f0f2f7; display: flex; align-items: center; justify-content: space-between; }
+  .dw-card-title { display: flex; align-items: center; gap: 8px; }
+  .dw-card-title-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .dw-card-title-text { font-size: 13px; font-weight: 700; color: #1e2333; }
+  .dw-card-title-sub { font-size: 11px; color: #b0b6c8; margin-top: 1px; }
+  .dw-card-actions { display: flex; gap: 6px; }
+  .dw-card-btn { padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1px solid #e2e6f0; background: white; color: #6b738f; transition: all 0.12s; }
+  .dw-card-btn:hover { background: #f5f6fa; }
+  .dw-card-btn.active { background: #1a2744; color: white; border-color: #1a2744; }
+  .dw-card-body { padding: 14px 16px; }
+  .dw-module-tabs { display: flex; margin-bottom: 20px; border-bottom: 1px solid #e8eaf0; background: white; border-radius: 12px 12px 0 0; padding: 0 24px; overflow-x: auto; }
+  .dw-module-tab { padding: 14px 20px; font-size: 13px; font-weight: 600; color: #6b738f; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: all 0.15s; display: flex; align-items: center; gap: 8px; }
+  .dw-module-tab:hover { color: #1e2333; }
+  .dw-module-tab.active { color: #4f8ef7; border-bottom-color: #4f8ef7; background: rgba(79,142,247,0.04); }
+  .dw-module-content { display: none; animation: dwFadeIn 0.3s ease; }
+  .dw-module-content.active { display: block; }
+  @keyframes dwFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .dw-forecast-day-tabs { display: flex; background: #f5f6fa; border-radius: 8px; padding: 3px; gap: 2px; margin-bottom: 16px; overflow-x: auto; }
+  .dw-forecast-day-tab { padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; color: #6b738f; transition: all 0.12s; white-space: nowrap; }
+  .dw-forecast-day-tab:hover { background: rgba(255,255,255,0.5); }
+  .dw-forecast-day-tab.active { background: white; color: #1e2333; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .dw-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .dw-modal-overlay.active { display: flex; }
+  .dw-modal-content { background: white; border-radius: 16px; width: 100%; max-width: 900px; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.15); }
+  .dw-modal-header { padding: 20px 24px 16px; border-bottom: 1px solid #f0f2f7; display: flex; align-items: center; justify-content: space-between; }
+  .dw-modal-title { font-size: 16px; font-weight: 700; color: #1e2333; }
+  .dw-modal-close { width: 32px; height: 32px; border-radius: 8px; border: none; background: #f5f6fa; cursor: pointer; font-size: 16px; color: #6b738f; display: flex; align-items: center; justify-content: center; }
+  .dw-modal-close:hover { background: #eaecf0; }
+  .dw-modal-body { padding: 20px 24px; }
+  .dw-date-selector { display: flex; gap: 6px; margin-bottom: 12px; align-items: center; }
+  .dw-date-selector input[type="date"] { padding: 6px 12px; border: 1px solid #e2e6f0; border-radius: 8px; font-size: 12px; color: #1e2333; background: white; cursor: pointer; }
+  .dw-date-selector input[type="date"]:focus { outline: none; border-color: #4f8ef7; box-shadow: 0 0 0 3px rgba(79,142,247,0.1); }
+  .dw-section-title { font-size: 15px; font-weight: 700; color: #1e2333; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .dw-weather-card { background: white; border-radius: 12px; padding: 16px; border: 1px solid #eaecf0; }
+  .dw-weather-icon { font-size: 32px; }
+  .dw-weather-temp { font-size: 24px; font-weight: 800; color: #1e2333; }
+  .dw-weather-desc { font-size: 11px; color: #8f95a8; margin-top: 2px; }
+  .dw-forecast-info { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .dw-forecast-info-item { background: white; border-radius: 10px; padding: 12px 14px; border: 1px solid #eaecf0; }
+  .dw-forecast-info-label { font-size: 11px; color: #8f95a8; font-weight: 500; margin-bottom: 4px; }
+  .dw-forecast-info-value { font-size: 16px; font-weight: 700; color: #1e2333; }
+  .dw-table-container { overflow-x: auto; max-height: 300px; overflow-y: auto; border: 1px solid #eaecf0; border-radius: 8px; }
+  .dw-table-container table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .dw-table-container th { background: #f8f9fc; padding: 8px 4px; text-align: center; font-weight: 600; color: #6b738f; border-bottom: 1px solid #eaecf0; position: sticky; top: 0; z-index: 1; }
+  .dw-table-container td { padding: 6px 4px; text-align: center; border-bottom: 1px solid #f0f2f7; }
+  .dw-load-kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 16px; }
+  .dw-load-kpi { background: #f8f9fc; border-radius: 8px; padding: 10px 12px; text-align: center; }
+  .dw-load-kpi-label { font-size: 10px; color: #8f95a8; margin-bottom: 4px; }
+  .dw-load-kpi-value { font-size: 14px; font-weight: 700; color: #1e2333; }
+  .dw-chart-container { width: 100%; height: 260px; }
+  .dw-chart-container-sm { width: 100%; height: 180px; }
+  .dw-chart-container-xs { width: 100%; height: 140px; }
+
+  /* 响应式 */
+  @media (max-width: 1024px) {
+    .dw-kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .dw-chart-row-3 { grid-template-columns: 1fr 1fr; }
+    .dw-forecast-info { grid-template-columns: repeat(2, 1fr); }
+    .dw-load-kpi-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .dw-kpi-row { grid-template-columns: 1fr; }
+    .dw-chart-row-2, .dw-chart-row-3 { grid-template-columns: 1fr; }
+    .dw-body { padding: 12px 12px 30px; }
+    .dw-page-header { padding: 16px 16px; }
+  }
+  </style>
+</head>
+<body>
+
+<!-- ========== 页面头部 ========== -->
+<div class="dw-page-header">
+  <div>
+    <div class="dw-page-title">数据工坊</div>
+    <div class="dw-page-subtitle">市场数据 · 价格预测 · 偏差复盘 — 月内交易BI</div>
+  </div>
+  <div class="dw-page-badge">江西 · 2026年5月</div>
+</div>
+
+<!-- ========== 数据工坊主体内容 ========== -->
+<div class="dw-body">
+
+  <!-- 模块切换标签 -->
+  <div class="dw-module-tabs">
+    <div class="dw-module-tab active" data-tab="workshop" onclick="switchDwModule('workshop')">
+      <span>📊</span> 市场情报
+    </div>
+    <div class="dw-module-tab" data-tab="forecast" onclick="switchDwModule('forecast')">
+      <span>⚡</span> 预测引擎
+    </div>
+    <div class="dw-module-tab" data-tab="review" onclick="switchDwModule('review')">
+      <span>📈</span> 数据复盘
+    </div>
+  </div>
+
+  <!-- ==================== 模块一：市场情报 ==================== -->
+  <div id="dw-module-workshop" class="dw-module-content active">
+    <!-- 日期选择器 + 地区 -->
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+      <div class="dw-date-selector">
+        <button class="dw-card-btn active" onclick="this.parentElement.querySelectorAll('.dw-card-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');updateDwWorkshopCharts('2026-04-28')">今日</button>
+        <button class="dw-card-btn" onclick="this.parentElement.querySelectorAll('.dw-card-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');updateDwWorkshopCharts('2026-04-27')">昨日</button>
+        <input type="date" id="dw-date-selector" value="2026-04-28" onchange="updateDwWorkshopCharts(this.value)">
+      </div>
+      <div style="font-size:12px; color:#8f95a8;">📅 江西</div>
+    </div>
+
+    <!-- 供需平衡 + 价格数据 -->
+    <div class="dw-chart-row-2">
+      <div class="dw-card">
+        <div class="dw-card-header">
+          <div class="dw-card-title">
+            <div class="dw-card-title-icon" style="background:#fef2f2; color:#ef4444;">📊</div>
+            <div>
+              <div class="dw-card-title-text">市场供需平衡</div>
+              <div class="dw-card-title-sub">96点 · MW</div>
+            </div>
+          </div>
+          <div class="dw-card-actions">
+            <button class="dw-card-btn active" data-type="all">全部</button>
+            <button class="dw-card-btn" data-type="load">负荷</button>
+            <button class="dw-card-btn" data-type="new">新能源</button>
+          </div>
+        </div>
+        <div class="dw-card-body">
+          <div id="dw-supply-demand-chart" class="dw-chart-container"></div>
+        </div>
+      </div>
+      <div class="dw-card">
+        <div class="dw-card-header">
+          <div class="dw-card-title">
+            <div class="dw-card-title-icon" style="background:#eff6ff; color:#4f8ef7;">💰</div>
+            <div>
+              <div class="dw-card-title-text">价格数据</div>
+              <div class="dw-card-title-sub">日前 / 实时 / 能量块 · 元/MWh</div>
+            </div>
+          </div>
+          <div class="dw-card-actions">
+            <button class="dw-card-btn active" data-product="all">全部</button>
+            <button class="dw-card-btn" data-product="dayAhead">日前</button>
+            <button class="dw-card-btn" data-product="realTime">实时</button>
+          </div>
+        </div>
+        <div class="dw-card-body">
+          <div id="dw-price-chart" class="dw-chart-container"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 天气数据 -->
+    <h3 class="dw-section-title">🌤️ 天气数据</h3>
+    <div class="dw-chart-row-3">
+      <div class="dw-weather-card" style="display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center;">
+        <div class="dw-weather-icon">⛅</div>
+        <div class="dw-weather-temp">22°C</div>
+        <div class="dw-weather-desc">多云转晴 · 江西地区</div>
+        <div style="margin-top:8px; font-size:11px; color:#8f95a8;">体感温度 20°C · 湿度 65%</div>
+        <div style="margin-top:4px; font-size:11px; color:#8f95a8;">风速 3.2m/s · 气压 1013hPa</div>
+      </div>
+      <div class="dw-card">
+        <div class="dw-card-header">
+          <div class="dw-card-title">
+            <div class="dw-card-title-icon" style="background:#fffbeb; color:#f59e0b;">☀️</div>
+            <div>
+              <div class="dw-card-title-text">太阳辐射强度</div>
+              <div class="dw-card-title-sub">W/m²</div>
+            </div>
+          </div>
+        </div>
+        <div class="dw-card-body">
+          <div id="dw-solar-radiation-chart" class="dw-chart-container-sm"></div>
+        </div>
+      </div>
+      <div style="display:grid; gap:14px;">
+        <div class="dw-card">
+          <div class="dw-card-header">
+            <div class="dw-card-title">
+              <div class="dw-card-title-icon" style="background:#eff6ff; color:#4f8ef7;">🌧️</div>
+              <div class="dw-card-title-text" style="font-size:12px;">降水量 · mm</div>
+            </div>
+          </div>
+          <div class="dw-card-body">
+            <div id="dw-precipitation-chart" class="dw-chart-container-xs"></div>
+          </div>
+        </div>
+        <div class="dw-card">
+          <div class="dw-card-header">
+            <div class="dw-card-title">
+              <div class="dw-card-title-icon" style="background:#f0fdf4; color:#10b981;">💨</div>
+              <div class="dw-card-title-text" style="font-size:12px;">风速 · m/s</div>
+            </div>
+          </div>
+          <div class="dw-card-body">
+            <div id="dw-wind-speed-chart" class="dw-chart-container-xs"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 模块二：预测引擎 ==================== -->
+  <div id="dw-module-forecast" class="dw-module-content">
+    <!-- 预测信息卡片 -->
+    <div class="dw-forecast-info">
+      <div class="dw-forecast-info-item">
+        <div class="dw-forecast-info-label">预测目标</div>
+        <div class="dw-forecast-info-value">D+1</div>
+      </div>
+      <div class="dw-forecast-info-item">
+        <div class="dw-forecast-info-label">日前均价预测</div>
+        <div class="dw-forecast-info-value" style="color:#4f8ef7;">268.5 元</div>
+      </div>
+      <div class="dw-forecast-info-item">
+        <div class="dw-forecast-info-label">实时均价预测</div>
+        <div class="dw-forecast-info-value" style="color:#10b981;">252.3 元</div>
+      </div>
+      <div class="dw-forecast-info-item">
+        <div class="dw-forecast-info-label">预测置信度</div>
+        <div class="dw-forecast-info-value" style="color:#8b5cf6;">92.4%</div>
+      </div>
+    </div>
+
+    <!-- 日期选择 + 天数切换 -->
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+      <div class="dw-forecast-day-tabs">
+        <div class="dw-forecast-day-tab active" data-day="1" onclick="switchDwDay(1)">D+1 明日</div>
+        <div class="dw-forecast-day-tab" data-day="2" onclick="switchDwDay(2)">D+2</div>
+        <div class="dw-forecast-day-tab" data-day="3" onclick="switchDwDay(3)">D+3</div>
+        <div class="dw-forecast-day-tab" data-day="4" onclick="switchDwDay(4)">D+4</div>
+        <div class="dw-forecast-day-tab" data-day="5" onclick="switchDwDay(5)">D+5</div>
+        <div class="dw-forecast-day-tab" data-day="6" onclick="switchDwDay(6)">D+6</div>
+        <div class="dw-forecast-day-tab" data-day="7" onclick="switchDwDay(7)">D+7</div>
+      </div>
+      <div>
+        <input type="date" id="dw-forecast-date-picker" style="padding:6px 12px; border:1px solid #e2e6f0; border-radius:8px; font-size:12px; color:#1e2333; background:white; cursor:pointer;">
+      </div>
+    </div>
+
+    <!-- 价格预测图 -->
+    <div class="dw-card" style="margin-bottom:14px;">
+      <div class="dw-card-header">
+        <div class="dw-card-title">
+          <div class="dw-card-title-icon" style="background:#eff6ff; color:#4f8ef7;">⚡</div>
+          <div>
+            <div class="dw-card-title-text">多品种电价预测曲线</div>
+            <div class="dw-card-title-sub">日前 / 实时 / 能量块 · 96点 · 元/MWh</div>
+          </div>
+        </div>
+        <div class="dw-card-actions">
+          <button class="dw-card-btn" onclick="toggleDwConfidence('shadow')">阴影区间</button>
+          <button class="dw-card-btn" onclick="toggleDwConfidence('errorbar')">误差棒</button>
+        </div>
+      </div>
+      <div class="dw-card-body">
+        <div id="dw-forecast-price-chart" class="dw-chart-container" style="height:320px;"></div>
+      </div>
+    </div>
+
+    <!-- 置信区间 + 详细数据表 -->
+    <div class="dw-chart-row-2">
+      <div class="dw-card">
+        <div class="dw-card-header">
+          <div class="dw-card-title">
+            <div class="dw-card-title-icon" style="background:#f5f3ff; color:#8b5cf6;">🎯</div>
+            <div>
+              <div class="dw-card-title-text">预测置信度</div>
+              <div class="dw-card-title-sub">24小时置信区间 · %</div>
+            </div>
+          </div>
+        </div>
+        <div class="dw-card-body">
+          <div id="dw-forecast-confidence-chart" class="dw-chart-container-sm"></div>
+        </div>
+      </div>
+      <div class="dw-card">
+        <div class="dw-card-header">
+          <div class="dw-card-title">
+            <div class="dw-card-title-icon" style="background:#f0fdf4; color:#10b981;">📋</div>
+            <div>
+              <div class="dw-card-title-text">96点详细数据</div>
+              <div class="dw-card-title-sub">日前 / 实时 / 能量块 / 价差 · 元/MWh</div>
+            </div>
+          </div>
+        </div>
+        <div class="dw-card-body">
+          <div class="dw-table-container">
+            <table id="dw-forecast-table">
+              <thead></thead>
+              <tbody id="dw-forecast-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 模块三：数据复盘 ==================== -->
+  <div id="dw-module-review" class="dw-module-content">
+    <!-- 日度复盘 -->
+    <h3 class="dw-section-title">日度复盘</h3>
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+      <div class="dw-date-selector">
+        <button class="dw-card-btn active" onclick="setDailyDate('today')">今日</button>
+        <button class="dw-card-btn" onclick="setDailyDate('yesterday')">昨日</button>
+        <button class="dw-card-btn" onclick="setDailyDate('week')">本周</button>
+        <input type="date" id="dw-daily-date-picker" value="2026-05-27" onchange="updateDailyKPIs(this.value)">
+      </div>
+    </div>
+    <div class="dw-kpi-row">
+      <div class="dw-kpi-card">
+        <div class="dw-kpi-top">
+          <div class="dw-kpi-label">日前预测准确率</div>
+          <div class="dw-kpi-icon" style="background:#eff6ff; color:#4f8ef7;">📊</div>
+        </div>
+        <div class="dw-kpi-value">95.2<small> %</small></div>
+        <div class="dw-kpi-trend up">▲ 0.4%</div>
+        <div class="dw-kpi-meta">vs 昨日</div>
+      </div>
+      <div class="dw-kpi-card">
+        <div class="dw-kpi-top">
+          <div class="dw-kpi-label">实时预测准确率</div>
+          <div class="dw-kpi-icon" style="background:#f0fdf4; color:#10b981;">⚡</div>
+        </div>
+        <div class="dw-kpi-value">93.1<small> %</small></div>
+        <div class="dw-kpi-trend up">▲ 0.8%</div>
+        <div class="dw-kpi-meta">vs 昨日</div>
+      </div>
+      <div class="dw-kpi-card">
+        <div class="dw-kpi-top">
+          <div class="dw-kpi-label">价差预测准确率</div>
+          <div class="dw-kpi-icon" style="background:#fffbeb; color:#f59e0b;">💰</div>
+        </div>
+        <div class="dw-kpi-value">89.5<small> %</small></div>
+        <div class="dw-kpi-trend down">▼ 0.3%</div>
+        <div class="dw-kpi-meta">vs 昨日</div>
+      </div>
+      <div class="dw-kpi-card">
+        <div class="dw-kpi-top">
+          <div class="dw-kpi-label">负荷预测准确率</div>
+          <div class="dw-kpi-icon" style="background:#f5f3ff; color:#8b5cf6;">📈</div>
+        </div>
+        <div class="dw-kpi-value">91.8<small> %</small></div>
+        <div class="dw-kpi-trend up">▲ 1.2%</div>
+        <div class="dw-kpi-meta">vs 昨日</div>
+      </div>
+    </div>
+
+    <!-- 月度复盘 -->
+    <h3 class="dw-section-title">月度复盘</h3>
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+      <div class="dw-date-selector">
+        <button class="dw-card-btn" onclick="document.getElementById('dw-month-picker').value='2026-04';refreshMonthlyCharts()">上月</button>
+        <button class="dw-card-btn active" onclick="document.getElementById('dw-month-picker').value='2026-05';refreshMonthlyCharts()">本月</button>
+      </div>
+      <input type="month" id="dw-month-picker" value="2026-05" onchange="refreshMonthlyCharts()" style="padding:6px 12px; border:1px solid #e2e6f0; border-radius:8px; font-size:12px; color:#1e2333; background:white; cursor:pointer;">
+    </div>
+    <div class="dw-chart-row-2">
+      <div class="dw-card">
+        <div class="dw-card-header">
+          <div class="dw-card-title">
+            <div class="dw-card-title-icon" style="background:#eff6ff; color:#4f8ef7;">📊</div>
+            <div>
+              <div class="dw-card-title-text">月度预测准确率</div>
+              <div class="dw-card-title-sub">日前 / 实时 / 价差 · %</div>
+            </div>
+          </div>
+        </div>
+        <div class="dw-card-body">
+          <div id="dw-review-accuracy-chart" class="dw-chart-container"></div>
+        </div>
+      </div>
+      <div class="dw-card">
+        <div class="dw-card-header">
+          <div class="dw-card-title">
+            <div class="dw-card-title-icon" style="background:#f5f3ff; color:#8b5cf6;">📈</div>
+            <div>
+              <div class="dw-card-title-text">负荷预测准确率</div>
+              <div class="dw-card-title-sub">月度趋势 · %</div>
+            </div>
+          </div>
+          <div class="dw-card-actions">
+            <button class="dw-card-btn" onclick="openDwLoadModal()">详情</button>
+          </div>
+        </div>
+        <div class="dw-card-body">
+          <div id="dw-review-load-accuracy-chart" class="dw-chart-container"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /dw-body -->
+
+<!-- ========== 负荷预测弹窗 ========== -->
+<div id="dwLoadModal" class="dw-modal-overlay">
+  <div class="dw-modal-content" style="max-width:960px;">
+    <div class="dw-modal-header">
+      <div class="dw-modal-title">📊 负荷预测详情</div>
+      <button class="dw-modal-close" onclick="closeDwLoadModal()">&times;</button>
+    </div>
+    <div class="dw-modal-body">
+      <div class="dw-card-actions" style="margin-bottom:12px;">
+        <button class="dw-card-btn active" data-type="industrial" onclick="switchDwLoadType('industrial')">工业用户</button>
+        <button class="dw-card-btn" data-type="commercial" onclick="switchDwLoadType('commercial')">商业用户</button>
+        <button class="dw-card-btn" data-type="park" onclick="switchDwLoadType('park')">园区综合</button>
+      </div>
+      <div id="dw-load-subtitle" style="font-size:12px; color:#8f95a8; margin-bottom:12px;">工业用户 · 峰谷明显，夜间有负荷</div>
+      <div class="dw-load-kpi-grid">
+        <div class="dw-load-kpi"><div class="dw-load-kpi-label">早高峰</div><div class="dw-load-kpi-value" id="dw-morning-peak">1,240 MWh</div></div>
+        <div class="dw-load-kpi"><div class="dw-load-kpi-label">晚高峰</div><div class="dw-load-kpi-value" id="dw-evening-peak">980 MWh</div></div>
+        <div class="dw-load-kpi"><div class="dw-load-kpi-label">谷段占比</div><div class="dw-load-kpi-value" id="dw-valley-ratio">24%</div></div>
+        <div class="dw-load-kpi"><div class="dw-load-kpi-label">预测准确率</div><div class="dw-load-kpi-value" id="dw-accuracy" style="color:#10b981;">92.3%</div></div>
+        <div class="dw-load-kpi"><div class="dw-load-kpi-label">MAE</div><div class="dw-load-kpi-value" id="dw-mae">28.4</div></div>
+        <div class="dw-load-kpi"><div class="dw-load-kpi-label">最大误差</div><div class="dw-load-kpi-value" id="dw-max-error" style="color:#ef4444;">86.2</div></div>
+      </div>
+      <div class="dw-card">
+        <div class="dw-card-body">
+          <div id="dw-load-chart" class="dw-chart-container"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast提示 -->
+<div id="toast" class="fixed bottom-6 right-6 bg-slate-800 text-white px-5 py-3 rounded-xl shadow-xl text-sm font-medium z-50" style="display:none;">
+  <span id="toast-msg">已保存</span>
+</div>
+
+<script>
+// ==================== 全局变量 ====================
+let dwChartsInited = { workshop: false, forecast: false, review: false };
+let dwForecastDay = 1;
+let dwForecastProduct = 'dayAhead';
+let dwConfidenceVisible = true;
+let dwConfidenceType = 'shadow';
+
+// ==================== 数据工坊模块切换 ====================
+function switchDwModule(tabId) {
+  document.querySelectorAll('.dw-module-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.dw-module-tab[data-tab="${tabId}"]`).classList.add('active');
+  document.querySelectorAll('.dw-module-content').forEach(c => c.classList.remove('active'));
+  document.getElementById(`dw-module-${tabId}`).classList.add('active');
+
+  setTimeout(() => {
+    if (tabId === 'workshop') initDwWorkshopCharts();
+    else if (tabId === 'forecast') initDwForecastCharts();
+    else if (tabId === 'review') initDwReviewCharts();
+  }, 50);
+}
+
+// ==================== 数据工坊市场情报图表 ====================
+function initDwWorkshopCharts() {
+  if (dwChartsInited.workshop) return;
+  dwChartsInited.workshop = true;
+
+  const dateSelector = document.getElementById('dw-date-selector');
+  if (dateSelector) {
+    dateSelector.addEventListener('change', () => {
+      updateDwWorkshopCharts(dateSelector.value);
+    });
+  }
+
+  // 供需图切换按钮事件
+  document.querySelectorAll('#dw-supply-demand-chart').forEach(chartContainer => {
+    const buttons = chartContainer.closest('.dw-card')?.querySelectorAll('.dw-card-btn[data-type]');
+    if (buttons) {
+      buttons.forEach(btn => {
+        btn.addEventListener('click', function() {
+          buttons.forEach(b => b.classList.remove('active'));
+          this.classList.add('active');
+        });
+      });
+    }
+  });
+
+  // 价格图切换按钮事件
+  document.querySelectorAll('#dw-price-chart').forEach(chartContainer => {
+    const buttons = chartContainer.closest('.dw-card')?.querySelectorAll('.dw-card-btn[data-product]');
+    if (buttons) {
+      buttons.forEach(btn => {
+        btn.addEventListener('click', function() {
+          buttons.forEach(b => b.classList.remove('active'));
+          this.classList.add('active');
+        });
+      });
+    }
+  });
+
+  updateDwWorkshopCharts(dateSelector ? dateSelector.value : '2026-04-28');
+}
+
+function updateDwWorkshopCharts(selectedDate) {
+  const xLabels = Array.from({length: 96}, (_, i) => {
+    const h = Math.floor(i / 4), m = (i % 4) * 15;
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  });
+
+  // 1. 市场供需平衡图
+  const supplyDemandChart = echarts.init(document.getElementById('dw-supply-demand-chart'));
+  if (supplyDemandChart) {
+    const series = [
+      { name: '火电竞价空间', type: 'line', smooth: 0.3, symbol: 'none', lineStyle: { width: 2.5, color: '#ef4444' }, data: generateSupplyDemandData('bidding', xLabels) },
+      { name: '直调负荷', type: 'line', smooth: 0.3, symbol: 'none', lineStyle: { width: 2, color: '#4f8ef7', type: 'dashed' }, data: generateSupplyDemandData('load', xLabels) },
+      { name: '联络线', type: 'line', smooth: 0.3, symbol: 'none', lineStyle: { width: 2, color: '#10b981' }, data: generateSupplyDemandData('tieline', xLabels) },
+      { name: '新能源', type: 'line', smooth: 0.3, symbol: 'none', lineStyle: { width: 2, color: '#8b5cf6', type: 'dotted' }, data: generateSupplyDemandData('newEnergy', xLabels) },
+      { name: '地方电厂', type: 'line', smooth: 0.3, symbol: 'none', lineStyle: { width: 2, color: '#f59e0b' }, data: generateSupplyDemandData('localPower', xLabels) },
+      { name: '试验机组', type: 'line', smooth: 0.3, symbol: 'none', lineStyle: { width: 1.5, color: '#94a3b8' }, data: generateSupplyDemandData('testUnit', xLabels) },
+      { name: '自备机组', type: 'line', smooth: 0.3, symbol: 'none', lineStyle: { width: 1.5, color: '#64748b' }, data: generateSupplyDemandData('selfUnit', xLabels) }
+    ];
+
+    supplyDemandChart.setOption({
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'axis', backgroundColor: 'rgba(26,39,68,0.96)' },
+      legend: {
+        data: ['火电竞价空间', '直调负荷', '联络线', '新能源', '地方电厂', '试验机组', '自备机组'],
+        top: 0, right: 10,
+        textStyle: { color: '#8f95a8', fontSize: 10 }, type: 'scroll',
+        pageTextStyle: { color: '#8f95a8' }
+      },
+      grid: { left: 48, right: 16, top: 36, bottom: 32 },
+      xAxis: { type: 'category', data: xLabels.filter((_, i) => i % 8 === 0), axisLabel: { color: '#8f95a8', fontSize: 10, interval: 0 }, axisLine: { lineStyle: { color: '#eaecf0' } } },
+      yAxis: { type: 'value', name: 'MW', nameTextStyle: { color: '#8f95a8', fontSize: 11 }, axisLabel: { color: '#8f95a8', fontSize: 11 }, splitLine: { lineStyle: { color: '#f0f2f7', type: 'dashed' } }, min: 0, max: 120000, interval: 30000, axisLine: { show: true, lineStyle: { color: '#eaecf0' } }, axisTick: { show: true, length: 4 } },
+      series: series
+    });
+  }
+
+  // 2. 价格数据图
+  const priceChart = echarts.init(document.getElementById('dw-price-chart'));
+  if (priceChart) {
+    const series = [
+      { name: '日前价格', type: 'line', smooth: 0.3, symbol: 'none', lineStyle: { width: 2.5, color: '#4f8ef7' }, data: generatePriceData('dayAhead', xLabels),
+        markLine: { silent: true, symbol: 'none', lineStyle: { color: '#eaecf0', width: 1, type: 'dashed' }, data: [
+          { yAxis: 200, label: { show: true, position: 'end', formatter: '下限 200', color: '#10b981', fontSize: 10 } },
+          { yAxis: 600, label: { show: true, position: 'end', formatter: '上限 600', color: '#ef4444', fontSize: 10 } }
+        ]}
+      },
+      { name: '实时价格', type: 'line', smooth: 0.3, symbol: 'none', lineStyle: { width: 2, color: '#10b981', type: 'dashed' }, data: generatePriceData('realTime', xLabels) },
+      { name: '能量块价格', type: 'line', smooth: 0.3, symbol: 'none', lineStyle: { width: 2, color: '#8b5cf6' }, data: generatePriceData('energyBlock', xLabels) }
+    ];
+
+    priceChart.setOption({
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'axis', backgroundColor: 'rgba(26,39,68,0.96)' },
+      legend: { data: ['日前价格', '实时价格', '能量块价格'], top: 0, right: 10, textStyle: { color: '#8f95a8', fontSize: 11 } },
+      grid: { left: 48, right: 16, top: 36, bottom: 32 },
+      xAxis: { type: 'category', data: xLabels.filter((_, i) => i % 8 === 0), axisLabel: { color: '#8f95a8', fontSize: 10, interval: 0 }, axisLine: { lineStyle: { color: '#eaecf0' } } },
+      yAxis: {
+        type: 'value', name: '元/MWh', nameTextStyle: { color: '#8f95a8', fontSize: 11 },
+        axisLabel: { color: '#8f95a8', fontSize: 11, formatter: function(value) { if (value === 200) return '{a|200}'; if (value === 600) return '{b|600}'; return value; }, rich: { a: { color: '#10b981', fontWeight: 'bold' }, b: { color: '#ef4444', fontWeight: 'bold' } } },
+        splitLine: { lineStyle: { color: '#f0f2f7', type: 'dashed' } }, min: 150, max: 650, interval: 100,
+        axisLine: { show: true, lineStyle: { color: '#eaecf0' } }, axisTick: { show: true, length: 4 }
+      },
+      series: series
+    });
+  }
+
+  // 3. 太阳辐射
+  const solarChart = echarts.init(document.getElementById('dw-solar-radiation-chart'));
+  if (solarChart) {
+    const hours = Array.from({length: 24}, (_, i) => `${i}:00`);
+    const solarData = hours.map((_, i) => { const base = i >= 6 && i <= 18 ? 800 * Math.sin((i - 6) * Math.PI / 12) : 0; return +(base + Math.random() * 50 - 25).toFixed(0); });
+    solarChart.setOption({ backgroundColor: 'transparent', tooltip: { trigger: 'axis', backgroundColor: 'rgba(26,39,68,0.96)' }, grid: { left: 36, right: 8, top: 8, bottom: 24 }, xAxis: { type: 'category', data: hours.filter((_, i) => i % 3 === 0), axisLabel: { color: '#8f95a8', fontSize: 9, interval: 0 }, axisLine: { show: false }, axisTick: { show: false } }, yAxis: { type: 'value', name: 'W/m²', nameTextStyle: { color: '#8f95a8', fontSize: 9 }, axisLabel: { color: '#8f95a8', fontSize: 9 }, splitLine: { lineStyle: { color: '#f0f2f7', type: 'dashed' } }, min: 0, max: 900, interval: 200, axisLine: { show: false }, axisTick: { show: true, length: 3 } }, series: [{ type: 'line', smooth: 0.2, symbol: 'none', lineStyle: { width: 2, color: '#f59e0b' }, areaStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(245,158,11,0.2)'},{offset:1,color:'rgba(245,158,11,0.01)'}]) }, data: solarData }] });
+  }
+
+  // 4. 降水量
+  const precipitationChart = echarts.init(document.getElementById('dw-precipitation-chart'));
+  if (precipitationChart) {
+    const hours = Array.from({length: 24}, (_, i) => `${i}:00`);
+    const precipData = hours.map((_, i) => { const probability = i >= 14 && i <= 18 ? 0.6 : 0.1; return Math.random() < probability ? +(Math.random() * 5).toFixed(1) : 0; });
+    precipitationChart.setOption({ backgroundColor: 'transparent', tooltip: { trigger: 'axis', backgroundColor: 'rgba(26,39,68,0.96)' }, grid: { left: 36, right: 8, top: 8, bottom: 24 }, xAxis: { type: 'category', data: hours.filter((_, i) => i % 3 === 0), axisLabel: { color: '#8f95a8', fontSize: 9, interval: 0 }, axisLine: { show: false }, axisTick: { show: false } }, yAxis: { type: 'value', name: 'mm', nameTextStyle: { color: '#8f95a8', fontSize: 9 }, axisLabel: { color: '#8f95a8', fontSize: 9 }, splitLine: { lineStyle: { color: '#f0f2f7', type: 'dashed' } }, min: 0, max: 6, interval: 2, axisLine: { show: false }, axisTick: { show: true, length: 3 } }, series: [{ type: 'bar', barWidth: '60%', itemStyle: { color: '#4f8ef7', borderRadius: [2,2,0,0] }, data: precipData }] });
+  }
+
+  // 5. 风速
+  const windChart = echarts.init(document.getElementById('dw-wind-speed-chart'));
+  if (windChart) {
+    const hours = Array.from({length: 24}, (_, i) => `${i}:00`);
+    const windData = hours.map((_, i) => { const base = 3 + 2 * Math.sin(i * Math.PI / 12); return +(base + Math.random() * 1.5 - 0.75).toFixed(1); });
+    windChart.setOption({ backgroundColor: 'transparent', tooltip: { trigger: 'axis', backgroundColor: 'rgba(26,39,68,0.96)' }, grid: { left: 36, right: 8, top: 8, bottom: 24 }, xAxis: { type: 'category', data: hours.filter((_, i) => i % 3 === 0), axisLabel: { color: '#8f95a8', fontSize: 9, interval: 0 }, axisLine: { show: false }, axisTick: { show: false } }, yAxis: { type: 'value', name: 'm/s', nameTextStyle: { color: '#8f95a8', fontSize: 9 }, axisLabel: { color: '#8f95a8', fontSize: 9 }, splitLine: { lineStyle: { color: '#f0f2f7', type: 'dashed' } }, min: 0, max: 8, interval: 2, axisLine: { show: false }, axisTick: { show: true, length: 3 } }, series: [{ type: 'line', smooth: 0.2, symbol: 'none', lineStyle: { width: 2, color: '#10b981' }, data: windData }] });
+  }
+}
+
+// 辅助函数：生成供需数据
+function generateSupplyDemandData(type, xLabels) {
+  const scaleFactor = 25;
+  return xLabels.map((_, i) => {
+    const hour = i / 4;
+    const minute = i % 4;
+    const timeOfDay = hour + minute/4;
+    let base = 0, volatility = 0, randomFactor = Math.random();
+
+    switch(type) {
+      case 'bidding':
+        const morningPeak = hour >= 8 && hour <= 11 ? 0.7 : 0;
+        const eveningPeak = hour >= 18 && hour <= 21 ? 0.8 : 0;
+        const middayDip = hour >= 12 && hour <= 14 ? -0.3 : 0;
+        base = (2500 + 1200 * Math.sin(timeOfDay * Math.PI / 12 - Math.PI/2) + 800 * morningPeak + 900 * eveningPeak + 400 * middayDip) * scaleFactor;
+        volatility = 0.15;
+        if (randomFactor < 0.05 && hour >= 10 && hour <= 16) base += (Math.random() * 600 - 300) * scaleFactor;
+        break;
+      case 'load':
+        const morningLoad = hour >= 8 && hour <= 11 ? 0.9 : 0;
+        const eveningLoad = hour >= 18 && hour <= 21 ? 1.0 : 0;
+        const nightValley = hour >= 1 && hour <= 5 ? -0.4 : 0;
+        base = (3000 + 800 * Math.sin(timeOfDay * Math.PI / 12 - Math.PI/2) + 1000 * morningLoad + 1100 * eveningLoad + 500 * nightValley) * scaleFactor;
+        volatility = 0.08;
+        if (randomFactor < 0.1) base += (Math.random() * 400 - 200) * scaleFactor;
+        break;
+      case 'tieline':
+        const noonAdjust = hour >= 12 && hour <= 14 ? 0.3 : 0;
+        const nightAdjust = hour >= 22 || hour <= 6 ? -0.2 : 0;
+        base = (800 + 300 * Math.sin(timeOfDay * Math.PI / 12 + 0.5) + 200 * noonAdjust + 150 * nightAdjust) * scaleFactor;
+        volatility = 0.05;
+        if (randomFactor < 0.03) base += (Math.random() * 200 - 100) * scaleFactor;
+        break;
+      case 'newEnergy':
+        const solarComponent = hour >= 6 && hour <= 18 ? 800 * Math.sin((timeOfDay-6) * Math.PI / 12) : 0;
+        const windComponent = 400 + 300 * Math.sin(timeOfDay * Math.PI / 6 + 1.2);
+        base = (solarComponent + windComponent) * scaleFactor;
+        if (base < 0) base = 0;
+        volatility = 0.25;
+        if (randomFactor < 0.08) base *= (0.7 + Math.random() * 0.6);
+        if (hour >= 20 && hour <= 4 && randomFactor < 0.05) base += Math.random() * 300 * scaleFactor;
+        break;
+      case 'localPower':
+        base = (600 + 250 * Math.sin(timeOfDay * Math.PI / 12 - 0.3)) * scaleFactor;
+        if (hour >= 8 && hour <= 21) base += 200 * scaleFactor;
+        volatility = 0.07;
+        if (randomFactor < 0.02 && hour >= 10 && hour <= 18) base += (Math.random() * 150 - 75) * scaleFactor;
+        break;
+      case 'testUnit':
+        base = (200 + 80 * Math.sin(timeOfDay * Math.PI / 8)) * scaleFactor;
+        volatility = 0.12;
+        if (randomFactor < 0.05) base += (Math.random() * 100 - 50) * scaleFactor;
+        break;
+      case 'selfUnit':
+        base = (400 + 150 * Math.sin(timeOfDay * Math.PI / 12)) * scaleFactor;
+        const isWorkHour = hour >= 7 && hour <= 19;
+        base += isWorkHour ? 100 * scaleFactor : -50 * scaleFactor;
+        volatility = 0.09;
+        if (randomFactor < 0.04 && isWorkHour) base += (Math.random() * 120 - 60) * scaleFactor;
+        break;
+    }
+
+    const randomWalk = (Math.random() * volatility * 2 - volatility) * base;
+    const noise = (Math.random() * 0.04 - 0.02) * base;
+    let value = base + randomWalk + noise;
+    if (type === 'newEnergy' && value < 0) value = 0;
+    if (value < 0) value = 0;
+    if (type === 'bidding' && value > 120000) value = 120000;
+    if (type === 'load' && value > 110000) value = 110000;
+    return Math.round(value);
+  });
+}
+
+// 辅助函数：生成价格数据
+function generatePriceData(type, xLabels) {
+  return xLabels.map((_, i) => {
+    const hour = i / 4;
+    const minute = i % 4;
+    const timeOfDay = hour + minute/4;
+    let base = 0, volatility = 0, randomFactor = Math.random();
+
+    const morningPeak = hour >= 8 && hour <= 11 ? 0.25 : 0;
+    const eveningPeak = hour >= 18 && hour <= 21 ? 0.3 : 0;
+    const nightValley = hour >= 1 && hour <= 5 ? -0.15 : 0;
+    base = 400 + 120 * Math.sin(timeOfDay * Math.PI / 12 - Math.PI/2) + 80 * morningPeak + 90 * eveningPeak + 60 * nightValley;
+
+    switch(type) {
+      case 'dayAhead':
+        volatility = 0.08;
+        if (randomFactor < 0.07) base += (Math.random() * 40 - 20);
+        if (hour >= 11 && hour <= 14) base -= 15 + Math.random() * 20;
+        break;
+      case 'realTime':
+        volatility = 0.18;
+        if (randomFactor < 0.05) base += (Math.random() * 100 - 30);
+        base += Math.sin(timeOfDay * Math.PI / 6) * 25;
+        if (hour >= 9 && hour <= 12 && randomFactor < 0.1) base += (Math.random() * 60 - 20);
+        if (hour >= 18 && hour <= 20 && randomFactor < 0.15) base += 30 + Math.random() * 50;
+        break;
+      case 'energyBlock':
+        volatility = 0.12;
+        if (hour >= 10 && hour <= 16) base += Math.random() * 30 - 10;
+        if (randomFactor < 0.06) base += (Math.random() * 50 - 25);
+        break;
+    }
+
+    const randomWalk = (Math.random() * volatility * 2 - volatility) * base;
+    const noise = Math.random() * 10 - 5;
+    let price = base + randomWalk + noise;
+    if (randomFactor < 0.95) { price = Math.max(200, Math.min(600, price)); }
+    else { price = Math.max(180, Math.min(620, price)); }
+    return Math.round(price);
+  });
+}
+
+// ==================== 数据工坊预测图表 ====================
+function initDwForecastCharts() {
+  if (dwChartsInited.forecast) return;
+  dwChartsInited.forecast = true;
+  const datePicker = document.getElementById('dw-forecast-date-picker');
+  if (datePicker) {
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    const yyyy = tomorrow.getFullYear();
+    const mm = String(tomorrow.getMonth() + 1).padStart(2, '0');
+    const dd = String(tomorrow.getDate()).padStart(2, '0');
+    datePicker.value = `${yyyy}-${mm}-${dd}`;
+    datePicker.min = datePicker.value;
+    datePicker.addEventListener('change', handleDatePickerChange);
+  }
+  const shadowBtn = document.querySelector('.dw-card-actions button[onclick*="shadow"]');
+  if (shadowBtn) shadowBtn.classList.add('active');
+  updateDwForecastChart();
+  updateDwConfidenceChart();
+}
+
+function switchDwDay(day) {
+  dwForecastDay = day;
+  document.querySelectorAll('.dw-forecast-day-tab').forEach(t => t.classList.remove('active'));
+  const tab = document.querySelector(`.dw-forecast-day-tab[data-day="${day}"]`);
+  if (tab) tab.classList.add('active');
+  updateDwForecastChart();
+  updateDatePickerFromDay(day);
+}
+
+function updateDatePickerFromDay(day) {
+  const datePicker = document.getElementById('dw-forecast-date-picker');
+  if (!datePicker) return;
+  const today = new Date();
+  const targetDate = new Date(today);
+  targetDate.setDate(today.getDate() + day);
+  const yyyy = targetDate.getFullYear();
+  const mm = String(targetDate.getMonth() + 1).padStart(2, '0');
+  const dd = String(targetDate.getDate()).padStart(2, '0');
+  const newValue = `${yyyy}-${mm}-${dd}`;
+  if (datePicker.value === newValue) return;
+  datePicker.removeEventListener('change', handleDatePickerChange);
+  datePicker.value = newValue;
+  setTimeout(() => { datePicker.addEventListener('change', handleDatePickerChange); }, 10);
+}
+
+function handleDatePickerChange() {
+  const datePicker = document.getElementById('dw-forecast-date-picker');
+  if (!datePicker) return;
+  const selectedDate = new Date(datePicker.value);
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  selectedDate.setHours(0,0,0,0);
+  const diffDays = Math.round((selectedDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays === dwForecastDay) return;
+  if (diffDays >= 1) switchDwDay(diffDays);
+  else switchDwDay(1);
+}
+
+function updateDwForecastChart() {
+  const chart = echarts.init(document.getElementById('dw-forecast-price-chart'));
+  const xLabels = Array.from({length: 96}, (_, i) => {
+    const h = Math.floor(i / 4), m = (i % 4) * 15;
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  });
+
+  const realDayAheadBase = [85.882,86.358,85.872,85.889,86.537,87.328,88.919,90.247,92.470,92.126,93.147,93.573,93.971,108.479,121.903,136.822,151.274,161.878,173.663,185.155,196.249,197.199,198.115,199.151,199.971,193.865,188.523,182.422,176.352,170.204,164.524,157.388,150.897,149.300,147.672,145.506,144.580,145.715,148.544,150.427,151.740,152.115,151.413,150.093,150.584,154.818,160.568,165.916,171.481,239.378,306.559,375.121,442.323,442.727,442.098,443.085,442.772,442.619,442.468,441.109,441.094,426.693,412.573,398.671,384.528,383.399,382.303,382.362,381.391,372.014,362.132,353.294,343.264,332.612,320.530,309.006,297.678,264.882,230.945,197.604,162.983,151.357,137.886,125.984,113.053,109.395,106.267,101.491,98.564,98.420,98.342,98.262,98.263,95.177,91.601,88.881];
+  const realRealTimeBase = [84.549,84.280,84.061,84.082,84.114,85.870,88.168,89.271,91.215,98.908,104.543,111.965,118.123,116.998,116.800,116.494,116.202,130.943,147.353,162.914,179.616,181.398,183.392,184.869,187.041,184.326,182.031,178.272,176.586,169.168,163.490,157.202,150.097,148.360,147.724,145.766,143.957,149.033,152.522,157.117,161.569,161.020,159.206,158.900,157.788,162.838,167.016,172.435,177.447,230.804,284.587,337.268,390.849,398.017,405.375,413.449,421.149,412.287,403.620,394.595,386.468,374.213,362.936,351.089,340.806,339.940,339.704,338.713,338.546,321.335,304.973,287.766,271.779,259.414,246.874,233.893,221.548,192.682,163.235,134.124,105.560,104.099,104.311,103.047,102.342,99.777,96.051,93.406,90.350,80.139,71.013,62.073,52.241,60.317,68.483,76.038];
+
+  const dayFactor = 1 + (dwForecastDay - 1) * 0.05;
+  const uncertainty = (dwForecastDay - 1) * 0.03;
+
+  const dayAheadPrices = realDayAheadBase.map((basePrice, i) => {
+    const hour = i / 4;
+    const hourFactor = hour >= 8 && hour <= 20 ? 0.08 : 0.03;
+    const dayVariation = basePrice * (dayFactor - 1) * hourFactor;
+    const randomWalk = basePrice * uncertainty * (Math.random() * 2 - 1);
+    return +(basePrice + dayVariation + randomWalk).toFixed(2);
+  });
+
+  const realTimePrices = realRealTimeBase.map((basePrice, i) => {
+    const hour = i / 4;
+    const hourFactor = hour >= 8 && hour <= 20 ? 0.12 : 0.05;
+    const dayVariation = basePrice * (dayFactor - 1) * hourFactor * 1.5;
+    const randomWalk = basePrice * uncertainty * 1.2 * (Math.random() * 2 - 1);
+    return +(basePrice + dayVariation + randomWalk).toFixed(2);
+  });
+
+  const energyBlockPrices = dayAheadPrices.map((dayPrice, i) => {
+    const avg = (dayPrice + realTimePrices[i]) / 2;
+    const variation = avg * 0.03 * (Math.random() * 2 - 1);
+    return +(avg + variation).toFixed(2);
+  });
+
+  const confWidth = 0.05 + dwForecastDay * 0.02;
+  const confUpper = dayAheadPrices.map(v => +(v * (1 + confWidth)).toFixed(2));
+  const confLower = dayAheadPrices.map(v => +(v * (1 - confWidth)).toFixed(2));
+
+  chart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', backgroundColor: 'rgba(26,39,68,0.96)', axisPointer: { type: 'cross', label: { backgroundColor: '#6a7985' } } },
+    legend: { data: ['日前价格', '实时价格', '能量块价格', '置信区间'], top: 0, right: 10, textStyle: { color: '#8f95a8', fontSize: 11 }, selected: { '日前价格': true, '实时价格': true, '能量块价格': true, '置信区间': dwConfidenceVisible } },
+    grid: { left: 48, right: 16, top: 36, bottom: 32 },
+    xAxis: { type: 'category', data: xLabels, axisLabel: { color: '#8f95a8', fontSize: 10, interval: 7 }, axisLine: { lineStyle: { color: '#eaecf0' } } },
+    yAxis: { type: 'value', name: '元/MWh', nameTextStyle: { color: '#8f95a8', fontSize: 11 }, axisLabel: { color: '#8f95a8', fontSize: 11 }, splitLine: { lineStyle: { color: '#f0f2f7', type: 'dashed' } }, min: 0, max: 550, interval: 100 },
+    series: [
+      { name: '日前价格', type: 'line', smooth: 0.4, symbol: 'none', lineStyle: { width: 3, color: '#4f8ef7' }, data: dayAheadPrices },
+      { name: '实时价格', type: 'line', smooth: 0.4, symbol: 'none', lineStyle: { width: 3, color: '#10b981' }, data: realTimePrices },
+      { name: '能量块价格', type: 'line', smooth: 0.4, symbol: 'none', lineStyle: { width: 3, color: '#f59e0b' }, data: energyBlockPrices },
+      { name: '置信区间', type: 'line', smooth: 0.4, symbol: 'none', lineStyle: { width: 0 }, data: confUpper, areaStyle: { color: 'rgba(79,142,247,0.15)' }, stack: 'conf', showSymbol: false, show: dwConfidenceVisible },
+      { name: '', type: 'line', smooth: 0.4, symbol: 'none', lineStyle: { width: 0 }, data: confLower, areaStyle: { color: 'rgba(79,142,247,0.15)' }, stack: 'conf', showSymbol: false, tooltip: { show: false }, show: dwConfidenceVisible }
+    ]
+  });
+
+  updateDwForecastTable(xLabels, dayAheadPrices, realTimePrices, energyBlockPrices);
+}
+
+function updateDwForecastTable(xLabels, dayAheadPrices, realTimePrices, energyBlockPrices) {
+  const table = document.getElementById('dw-forecast-table');
+  if (!table) return;
+  const thead = table.querySelector('thead');
+  thead.innerHTML = '';
+  const headerRow = document.createElement('tr');
+  headerRow.innerHTML = '<th style="min-width: 80px; position: sticky; left: 0; background: #f8f9fc; text-align: center; z-index: 2;">品种</th>';
+  for (let i = 0; i < 96; i++) {
+    const th = document.createElement('th');
+    th.textContent = xLabels[i];
+    th.style.minWidth = '60px';
+    th.style.fontSize = '11px';
+    th.style.fontWeight = '500';
+    th.style.color = '#6b738f';
+    headerRow.appendChild(th);
+  }
+  thead.appendChild(headerRow);
+
+  const tbody = document.getElementById('dw-forecast-table-body');
+  tbody.innerHTML = '';
+  const rows = [
+    { name: '日前价格', values: dayAheadPrices, color: '#1e2333' },
+    { name: '实时价格', values: realTimePrices, color: '#1e2333' },
+    { name: '能量块价格', values: energyBlockPrices, color: '#1e2333' },
+    { name: '价差预测', values: dayAheadPrices.map((p, i) => dayAheadPrices[i] - realTimePrices[i]), color: '#1e2333' }
+  ];
+
+  rows.forEach(rowData => {
+    const row = document.createElement('tr');
+    const nameCell = document.createElement('td');
+    nameCell.textContent = rowData.name;
+    nameCell.style.cssText = 'min-width:80px;position:sticky;left:0;background:#f8f9fc;z-index:1;font-weight:600;color:' + rowData.color + ';text-align:center;';
+    row.appendChild(nameCell);
+    for (let i = 0; i < 96; i++) {
+      const cell = document.createElement('td');
+      let value = rowData.values[i];
+      if (rowData.name === '价差预测') {
+        const diff = value;
+        cell.textContent = (diff >= 0 ? '+' : '-') + Math.abs(diff).toFixed(2);
+        cell.style.color = diff >= 0 ? '#10b981' : '#ef4444';
+        cell.style.fontWeight = '600';
+      } else {
+        cell.textContent = value.toFixed(2);
+        cell.style.color = rowData.color;
+      }
+      cell.style.cssText += 'text-align:center;font-size:11px;padding:6px 4px;border-bottom:1px solid #f0f2f7;';
+      row.appendChild(cell);
+    }
+    tbody.appendChild(row);
+  });
+}
+
+function updateDwConfidenceChart() {
+  const chart = echarts.init(document.getElementById('dw-forecast-confidence-chart'));
+  const hours = Array.from({length: 24}, (_, i) => `${i}:00`);
+  const confData = hours.map((_, i) => Math.max(70, Math.min(98, 88 - (dwForecastDay - 1) * 1.5 + 10 * Math.sin(i * Math.PI / 12) + (Math.random() * 6 - 3))));
+  chart.setOption({ backgroundColor: 'transparent', tooltip: { trigger: 'axis', backgroundColor: 'rgba(26,39,68,0.96)', axisPointer: { type: 'cross', label: { backgroundColor: '#6a7985' } } }, grid: { left: 40, right: 16, top: 8, bottom: 28 }, xAxis: { type: 'category', data: hours.filter((_, i) => i % 3 === 0), axisLabel: { color: '#8f95a8', fontSize: 9 } }, yAxis: { type: 'value', name: '%', nameTextStyle: { color: '#8f95a8', fontSize: 10 }, axisLabel: { color: '#8f95a8', fontSize: 10 }, splitLine: { lineStyle: { color: '#f0f2f7', type: 'dashed' } } }, series: [{ type: 'line', smooth: 0.3, symbol: 'circle', symbolSize: 4, lineStyle: { width: 2, color: '#8b5cf6' }, areaStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(139,92,246,0.15)'},{offset:1,color:'rgba(139,92,246,0.01)'}]) }, data: confData }] });
+}
+
+function toggleDwConfidence(type) {
+  dwConfidenceVisible = !dwConfidenceVisible;
+  dwConfidenceType = type;
+  document.querySelectorAll('.dw-card-actions button').forEach(btn => {
+    if (btn.textContent.includes('阴影区间') || btn.textContent.includes('误差棒')) btn.classList.remove('active');
+  });
+  if (dwConfidenceVisible) {
+    const activeBtn = document.querySelector(`.dw-card-actions button[onclick*="${type}"]`);
+    if (activeBtn) activeBtn.classList.add('active');
+  }
+  updateDwForecastChart();
+}
+
+// ==================== 数据工坊复盘图表 ====================
+function initDwReviewCharts() {
+  if (dwChartsInited.review) return;
+  dwChartsInited.review = true;
+  const monthPicker = document.getElementById('dw-month-picker');
+  const defaultMonth = monthPicker ? monthPicker.value : '2026-05';
+  updateMonthlyAccuracyChart(defaultMonth);
+  updateLoadAccuracyChart(defaultMonth);
+}
+
+function updateMonthlyAccuracyChart(month) {
+  const chartDom = document.getElementById('dw-review-accuracy-chart');
+  if (!chartDom) return;
+  let chart = echarts.getInstanceByDom(chartDom);
+  if (!chart) chart = echarts.init(chartDom);
+
+  const monthInfo = month.split('-');
+  const year = parseInt(monthInfo[0]);
+  const monthNum = parseInt(monthInfo[1]);
+  const daysInMonth = new Date(year, monthNum, 0).getDate();
+  const days = Array.from({ length: daysInMonth }, (_, i) => `${i + 1}日`);
+
+  const baseDayAhead = 94.8 + (monthNum % 12) * 0.1;
+  const baseRealTime = 92.3 + (monthNum % 12) * 0.08;
+  const basePriceSpread = 88.6 + (monthNum % 12) * 0.15;
+  const dayAheadData = days.map((_, i) => +(baseDayAhead + (Math.random() * 2 - 1)).toFixed(1));
+  const realTimeData = days.map((_, i) => +(baseRealTime + (Math.random() * 2 - 1)).toFixed(1));
+  const priceSpreadData = days.map((_, i) => +(basePriceSpread + (Math.random() * 2 - 1)).toFixed(1));
+
+  chart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', backgroundColor: 'rgba(26,39,68,0.96)', formatter: function(params) { let result = `${month}月 ${params[0].axisValue}<br/>`; params.forEach(p => { result += `${p.marker} ${p.seriesName}: ${p.value}%<br/>`; }); return result; } },
+    legend: { top: 8, right: 20, textStyle: { fontSize: 11, color: '#6b738f' }, itemWidth: 12, itemHeight: 8 },
+    grid: { left: 70, right: 40, top: 40, bottom: 50 },
+    xAxis: { type: 'category', data: days, axisLabel: { color: '#8f95a8', fontSize: 11, interval: Math.ceil(daysInMonth / 8) }, axisLine: { lineStyle: { color: '#eaecf0' } }, axisTick: { alignWithLabel: true }, name: '日期', nameTextStyle: { color: '#8f95a8', fontSize: 11, padding: [10, 0, 0, 0] }, nameLocation: 'middle', nameGap: 25 },
+    yAxis: { type: 'value', name: '准确率 (%)', nameTextStyle: { color: '#8f95a8', fontSize: 11, padding: [0, 0, 0, 10] }, axisLabel: { color: '#8f95a8', fontSize: 11 }, splitLine: { lineStyle: { color: '#f0f2f7', type: 'dashed' } }, min: 85, max: 100, nameLocation: 'middle', nameGap: 50 },
+    series: [
+      { name: '日前预测', type: 'line', smooth: 0.3, symbol: 'circle', symbolSize: 4, lineStyle: { width: 2, color: '#4f8ef7' }, data: dayAheadData },
+      { name: '实时预测', type: 'line', smooth: 0.3, symbol: 'circle', symbolSize: 4, lineStyle: { width: 2, color: '#10b981' }, data: realTimeData },
+      { name: '价差预测', type: 'line', smooth: 0.3, symbol: 'circle', symbolSize: 4, lineStyle: { width: 2, color: '#f59e0b' }, data: priceSpreadData }
+    ]
+  });
+  setTimeout(() => chart.resize(), 100);
+}
+
+function updateLoadAccuracyChart(month) {
+  const chartDom = document.getElementById('dw-review-load-accuracy-chart');
+  if (!chartDom) return;
+  let chart = echarts.getInstanceByDom(chartDom);
+  if (!chart) chart = echarts.init(chartDom);
+
+  const monthInfo = month.split('-');
+  const year = parseInt(monthInfo[0]);
+  const monthNum = parseInt(monthInfo[1]);
+  const daysInMonth = new Date(year, monthNum, 0).getDate();
+  const days = Array.from({ length: daysInMonth }, (_, i) => `${i + 1}日`);
+
+  const baseAccuracy = 92.0;
+  const loadData = days.map((_, i) => {
+    const dayFactor = Math.sin((i / daysInMonth) * Math.PI) * 0.5;
+    const randomFactor = Math.random() * 1.5 - 0.75;
+    return +(baseAccuracy + dayFactor + randomFactor).toFixed(1);
+  });
+
+  chart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', backgroundColor: 'rgba(26,39,68,0.96)', formatter: function(params) { let result = `${month}月 ${params[0].axisValue}<br/>`; params.forEach(p => { result += `${p.marker} ${p.seriesName}: ${p.value}%<br/>`; }); return result; } },
+    grid: { left: 60, right: 30, top: 20, bottom: 45 },
+    xAxis: { type: 'category', data: days, axisLabel: { color: '#8f95a8', fontSize: 10, interval: Math.ceil(daysInMonth / 8) }, axisLine: { lineStyle: { color: '#eaecf0' } }, axisTick: { alignWithLabel: true }, name: '日期', nameTextStyle: { color: '#8f95a8', fontSize: 10, padding: [10, 0, 0, 0] }, nameLocation: 'middle', nameGap: 25 },
+    yAxis: { type: 'value', name: '准确率 (%)', nameTextStyle: { color: '#8f95a8', fontSize: 10, padding: [0, 0, 0, 10] }, axisLabel: { color: '#8f95a8', fontSize: 10 }, splitLine: { lineStyle: { color: '#f0f2f7', type: 'dashed' } }, min: 88, max: 96, nameLocation: 'middle', nameGap: 40 },
+    series: [{ name: '负荷预测准确率', type: 'line', smooth: 0.3, symbol: 'circle', symbolSize: 6, lineStyle: { width: 3, color: '#8b5cf6' }, data: loadData, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(139, 92, 246, 0.2)' }, { offset: 1, color: 'rgba(139, 92, 246, 0.02)' }]) } }]
+  });
+  setTimeout(() => chart.resize(), 100);
+}
+
+// ==================== 负荷预测弹窗 ====================
+const dwLoadData = {
+  industrial: { title: '工业用户 · 峰谷明显，夜间有负荷', forecast: [420,398,375,362,358,412,486,562,634,698,724,712,685,662,648,634,712,768,798,782,745,698,642,520], actual: [430,410,390,380,380,420,490,560,620,680,700,690,670,660,650,640,700,740,760,740,710,680,630,510], morning: '1,240', evening: '980', valley: '24%', acc: '92.3%', mae: '28.4', rmse: '42.7', max: '86.2' },
+  commercial: { title: '商业用户 · 白天集中，夜间极低', forecast: [120,98,85,72,68,142,286,462,534,698,724,712,685,662,648,634,712,768,798,682,545,398,242,120], actual: [130,110,90,80,80,150,300,480,550,680,700,690,670,660,650,640,700,740,760,660,520,380,230,110], morning: '1,540', evening: '1,120', valley: '8%', acc: '94.7%', mae: '18.2', rmse: '28.5', max: '52.4' },
+  park: { title: '园区综合 · 多业态混合', forecast: [320,298,275,262,258,312,386,462,534,598,624,612,585,562,548,534,612,668,698,682,645,598,542,420], actual: [330,310,290,280,280,320,390,460,520,580,600,590,570,560,550,540,600,640,660,640,610,580,530,410], morning: '1,080', evening: '820', valley: '18%', acc: '93.5%', mae: '22.8', rmse: '35.6', max: '68.9' }
+};
+let dwCurrentLoadType = 'industrial';
+
+function openDwLoadModal() {
+  document.getElementById('dwLoadModal').classList.add('active');
+  setTimeout(() => initDwLoadChart('industrial'), 100);
+}
+
+function closeDwLoadModal() {
+  document.getElementById('dwLoadModal').classList.remove('active');
+}
+
+function switchDwLoadType(type) {
+  dwCurrentLoadType = type;
+  document.querySelectorAll('#dwLoadModal .dw-card-btn[data-type]').forEach(b => b.classList.toggle('active', b.dataset.type === type));
+  initDwLoadChart(type);
+}
+
+function initDwLoadChart(type) {
+  const data = dwLoadData[type];
+  document.getElementById('dw-load-subtitle').textContent = data.title;
+  document.getElementById('dw-morning-peak').textContent = data.morning + ' MWh';
+  document.getElementById('dw-evening-peak').textContent = data.evening + ' MWh';
+  document.getElementById('dw-valley-ratio').textContent = data.valley;
+  document.getElementById('dw-accuracy').textContent = data.acc;
+  document.getElementById('dw-mae').textContent = data.mae;
+  document.getElementById('dw-max-error').textContent = data.max;
+
+  const chart = echarts.init(document.getElementById('dw-load-chart'));
+  const hours = Array.from({length: 24}, (_, i) => `${i}:00`);
+  chart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', backgroundColor: 'rgba(26,39,68,0.96)', axisPointer: { type: 'cross', label: { backgroundColor: '#6a7985' } } },
+    legend: { data: ['预测负荷', '实际负荷'], top: 0, right: 10, textStyle: { color: '#8f95a8', fontSize: 11 } },
+    grid: { left: 48, right: 16, top: 36, bottom: 32 },
+    xAxis: { type: 'category', data: hours.filter((_, i) => i % 3 === 0), axisLabel: { color: '#8f95a8', fontSize: 10, interval: 0 }, axisLine: { lineStyle: { color: '#eaecf0' } } },
+    yAxis: { type: 'value', name: 'MWh', nameTextStyle: { color: '#8f95a8', fontSize: 11 }, axisLabel: { color: '#8f95a8', fontSize: 11 }, splitLine: { lineStyle: { color: '#f0f2f7', type: 'dashed' } } },
+    series: [
+      { name: '预测负荷', type: 'line', smooth: 0.3, symbol: 'circle', symbolSize: 4, lineStyle: { width: 2.5, color: '#4f8ef7' }, data: data.forecast },
+      { name: '实际负荷', type: 'line', smooth: 0.3, symbol: 'circle', symbolSize: 4, lineStyle: { width: 2, color: '#10b981', type: 'dashed' }, data: data.actual }
+    ]
+  });
+}
+
+// ==================== 数据复盘板块交互函数 ====================
+function setDailyDate(type) {
+  const datePicker = document.getElementById('dw-daily-date-picker');
+  const today = new Date();
+  let targetDate = new Date();
+
+  switch(type) {
+    case 'today': break;
+    case 'yesterday': targetDate.setDate(today.getDate() - 1); break;
+    case 'week': targetDate.setDate(today.getDate() - today.getDay()); break;
+  }
+
+  const formattedDate = targetDate.toISOString().split('T')[0];
+  datePicker.value = formattedDate;
+
+  document.querySelectorAll('.dw-date-selector .dw-card-btn').forEach(btn => btn.classList.remove('active'));
+  event.target.classList.add('active');
+
+  updateDailyKPIs(formattedDate);
+}
+
+function updateDailyKPIs(date) {
+  const dateObj = new Date(date);
+  const dayOfMonth = dateObj.getDate();
+  const month = dateObj.getMonth() + 1;
+  const dayOfWeek = dateObj.getDay();
+  const dateSeed = dayOfMonth * 100 + month;
+
+  const baseValues = [95.2, 93.1, 89.5, 91.8];
+  const dailyVariations = baseValues.map((base, index) => {
+    const variationSeed = (dateSeed + index * 7) % 30;
+    const variation = (variationSeed - 15) * 0.1;
+    const weekendAdjustment = (dayOfWeek === 0 || dayOfWeek === 6) ? -0.3 : 0;
+    const monthPhaseAdjustment = Math.sin((dayOfMonth / 31) * Math.PI) * 0.2;
+    const finalValue = base + variation + weekendAdjustment + monthPhaseAdjustment;
+    const minValues = [90, 88, 85, 87];
+    const maxValues = [98, 96, 93, 95];
+    return Math.max(minValues[index], Math.min(maxValues[index], +finalValue.toFixed(1)));
+  });
+
+  document.querySelectorAll('.dw-kpi-value').forEach((el, index) => {
+    if (index < dailyVariations.length) el.innerHTML = dailyVariations[index] + '<small> %</small>';
+  });
+
+  document.querySelectorAll('.dw-kpi-trend').forEach((el, index) => {
+    const trendSeed = (dateSeed + index * 13) % 10;
+    const trendTypes = ['▲ ', '▼ '];
+    const trendType = trendSeed < 7 ? trendTypes[0] : trendTypes[1];
+    const trendValue = (trendSeed * 0.1 + 0.1).toFixed(1);
+    el.textContent = trendType + trendValue + '%';
+    el.className = 'dw-kpi-trend ' + (trendType === '▲ ' ? 'up' : 'down');
+  });
+}
+
+function refreshDailyKPIs() {
+  const datePicker = document.getElementById('dw-daily-date-picker');
+  if (datePicker) updateDailyKPIs(datePicker.value);
+}
+
+function refreshMonthlyCharts() {
+  const monthPicker = document.getElementById('dw-month-picker');
+  const selectedMonth = monthPicker ? monthPicker.value : '2026-05';
+  updateMonthlyAccuracyChart(selectedMonth);
+  updateLoadAccuracyChart(selectedMonth);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.style.display = 'flex';
+  setTimeout(() => { t.style.display = 'none'; }, 2500);
+}
+
+// ==================== 页面初始化 ====================
+document.addEventListener('DOMContentLoaded', function() {
+  // 设置今日日期
+  const dailyPicker = document.getElementById('dw-daily-date-picker');
+  if (dailyPicker) {
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, '0');
+    const dd = String(today.getDate()).padStart(2, '0');
+    dailyPicker.value = `${yyyy}-${mm}-${dd}`;
+    dailyPicker.addEventListener('change', function() { updateDailyKPIs(this.value); });
+  }
+
+  const monthPicker = document.getElementById('dw-month-picker');
+  if (monthPicker) {
+    monthPicker.addEventListener('change', function() { refreshMonthlyCharts(); });
+  }
+
+  // 默认初始化市场情报图表
+  setTimeout(() => initDwWorkshopCharts(), 100);
+});
+
+// 窗口大小变化时刷新图表
+window.addEventListener('resize', function() {
+  const chartIds = ['dw-supply-demand-chart', 'dw-price-chart', 'dw-solar-radiation-chart', 'dw-precipitation-chart', 'dw-wind-speed-chart', 'dw-forecast-price-chart', 'dw-forecast-confidence-chart', 'dw-review-accuracy-chart', 'dw-review-load-accuracy-chart', 'dw-load-chart'];
+  chartIds.forEach(id => {
+    const chartDom = document.getElementById(id);
+    if (chartDom) {
+      const chart = echarts.getInstanceByDom(chartDom);
+      if (chart) chart.resize();
+    }
+  });
+});
+</script>
+</body>
+</html>
